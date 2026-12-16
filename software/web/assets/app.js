@@ -24,10 +24,14 @@ async function startSession() {
   const url=new URL('/ws/client',location.href);url.protocol=location.protocol==='https:'?'wss:':'ws:';
   ui.socket?.stop();ui.socket=new StateSocket({url:url.href,onMessage:onSocketMessage,onUnauthorized:()=>endSession('会话已过期或已在其他页面退出，请重新登录。'),onState:state=>{ui.socketState=state;renderConnection();renderControls();}});ui.socket.start();
   await refreshAll();
+  if (ui.authenticated) restoreView();
   clearInterval(ui.refreshTimer);ui.refreshTimer=setInterval(() => { if(ui.authenticated) refreshState().catch(()=>{}); },15000);
 }
 async function endSession(message='') {
   if (!ui.authenticated && !$('login-screen').hidden) { if(message) $('login-error').textContent=message; return; }
+  history.replaceState(null, '', location.pathname);
+  ui.view = 'overview';
+  $('event-filter').value = '';
   ui.authenticated=false;ui.sessionGeneration++;clearInterval(ui.refreshTimer);ui.socket?.stop();ui.socket=null;ui.socketState='disconnected';
   await video.stop(false);ble.disconnect();api.csrf='';ui.state=null;ui.presets=[];ui.events=[];ui.commands.clear();ui.latestCommand=null;
   $('workspace').hidden=true;$('login-screen').hidden=false;$('login-error').textContent=message;$('preset-dialog').close();$('password').focus();
@@ -142,9 +146,26 @@ function renderEvents() {
   for(const [id,list] of [['recent-events',sorted.slice(0,4)],['full-events',sorted.filter(event=>!filter||event.preset_id===filter)]]){const container=$(id);container.replaceChildren();if(!list.length) container.append(emptyState('暂时没有变化记录','设备完成观察后，时间与结果会出现在这里。'));else list.forEach(event=>container.append(eventRow(event)));}
   $('event-count').textContent=`已获取 ${ui.events.length} 条`;
 }
-function showView(name) {
-  const names={overview:['现场概览','01'],points:['观察点','02'],events:['变化记录','03'],nearby:['近场连接','04']};if(!names[name]) return;
-  ui.view=name;document.querySelectorAll('.view').forEach(node=>node.hidden=node.id!==`view-${name}`);document.querySelectorAll('[data-view]').forEach(node=>{node.classList.toggle('active',node.dataset.view===name);if(node.dataset.view===name)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
+function storeView() {
+  const route = new URLSearchParams({view:ui.view});
+  const point = $('event-filter').value;
+  if (ui.view === 'events' && point) route.set('point',point);
+  if (location.search !== '?' + route) history.pushState(null,'','?' + route);
+}
+function restoreView() {
+  if (!ui.authenticated) return;
+  const params = new URLSearchParams(location.search);
+  const point = params.get('point');
+  $('event-filter').value = ui.presets.some(p => String(p.id) === point) ? point : '';
+  renderEvents();
+  showView(params.get('view') || 'overview',false);
+}
+window.addEventListener('popstate',restoreView);
+function showView(name,save=true) {
+  const names={overview:['现场概览','01'],points:['观察点','02'],events:['变化记录','03'],nearby:['近场连接','04']};if(!Object.hasOwn(names,name)) name='overview';
+  ui.view=name;
+  if (save) storeView();
+  document.querySelectorAll('.view').forEach(node=>node.hidden=node.id!==`view-${name}`);document.querySelectorAll('[data-view]').forEach(node=>{node.classList.toggle('active',node.dataset.view===name);if(node.dataset.view===name)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
   $('view-title').replaceChildren(document.createTextNode(names[name][0]),makeNode('span','title-dot','.'));$('view-number').textContent=names[name][1];window.scrollTo({top:0,behavior:'instant'});
 }
 
@@ -212,7 +233,7 @@ $('home-button').addEventListener('click',()=>command('move',{pan_deg:90,tilt_de
 $('patrol-button').addEventListener('click',()=>command('mode',{mode:'patrol'}));$('pause-button').addEventListener('click',()=>command('mode',{mode:'paused'}));$('capture-button').addEventListener('click',()=>command('capture'));
 $('video-start').addEventListener('click',startVideo);$('video-stop').addEventListener('click',()=>video.stop());
 $('add-point').addEventListener('click',()=>openPreset());$('close-preset').addEventListener('click',()=>$('preset-dialog').close());$('preset-form').addEventListener('submit',savePreset);$('delete-preset').addEventListener('click',deletePreset);$('roi-reset').addEventListener('click',()=>updateRoi({x:.25,y:.25,w:.5,h:.5}));
-$('event-filter').addEventListener('change',renderEvents);$('refresh-events').addEventListener('click',async()=>{try{const result=await api.request('/api/events?limit=500');ui.events=result.events||[];renderEvents();toast('记录已更新。');}catch(error){toast(errorMessage(error));}});
+$('event-filter').addEventListener('change',()=>{renderEvents();storeView();});$('refresh-events').addEventListener('click',async()=>{try{const result=await api.request('/api/events?limit=500');ui.events=result.events||[];renderEvents();toast('记录已更新。');}catch(error){toast(errorMessage(error));}});
 $('export-button').addEventListener('click',()=>{const selected=$('event-filter').value,events=ui.events.filter(event=>!selected||event.preset_id===selected);if(!events.length){toast('没有可导出的记录。');return;}const tag=events.every(event=>event.source==='simulator')?'SIMULATOR':events.some(event=>event.source==='simulator')?'MIXED-SOURCES':'DEVICE-REPORTED';download(toCsv(events,{currentPresetRevision:ui.state?.presets_revision}),`巡点-${tag}-${new Date().toISOString().slice(0,10)}.csv`,'text/csv;charset=utf-8');toast(`已导出 ${events.length} 条记录，来源与配置版本已保留。`);});
 $('ble-connect').addEventListener('click',async()=>{try{await ble.connect();bleFeedback('蓝牙连接完成，设备信息已读取。');}catch(error){const message=error.name==='NotFoundError'?'未选择设备，连接已取消。':error.name==='SecurityError'?'浏览器或系统未允许蓝牙访问。':errorMessage(error);bleFeedback(message,true);}});
 $('ble-disconnect').addEventListener('click',()=>ble.disconnect());$('ble-read').addEventListener('click',()=>bleOperation('info'));$('ble-center').addEventListener('click',()=>bleOperation('move',{pan_deg:90,tilt_deg:90}));$('ble-pause').addEventListener('click',()=>bleOperation('mode',{mode:'paused'}));
