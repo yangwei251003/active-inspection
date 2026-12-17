@@ -1,0 +1,18 @@
+#frame-lab,.frameDialog {color:#173930;background:#fffef9;border:1px solid #cedad1;border-radius:22px;padding:clamp(16px,3vw,32px)}
+#frame-lab {margin:28px auto}
+#frame-lab h2 {font-size:clamp(24px,4vw,42px);margin:10px 0;line-height:1.2}
+#frame-lab nav,.frames .buttons,.frames .stamps {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+#frame-lab nav button,.frames button,.frameDialog>button {flex:1;color:#173930;border:1px solid #7c9588;border-radius:10px;padding:11px 8px;cursor:pointer;font:600 15px/1.4 system-ui;background:#eff5ed;min-height:44px}
+#frame-lab nav button {min-width:135px;text-align:left;padding:14px}
+#frame-lab button[aria-pressed=true],.frames button:hover {background:#15463b;color:white}
+.frames {max-width:840px;margin:auto}
+.frames h3 {margin:20px 0 8px;font-size:20px}
+.frames .stamps {font:600 14px/1.6 monospace;color:#3e5a51;overflow-wrap:anywhere}
+.frames canvas {display:block;width:100%;margin:12px 0;border-radius:12px}
+.frames label {display:flex;align-items:center;gap:8px;margin-top:12px;font:600 14px system-ui}
+.frames input {accent-color:#135542;width:20px;height:24px;margin:0}
+.frames input[type=range] {flex:1;min-width:50px;height:34px}
+.frames output {min-width:42px}
+.frames .conclusion {background:#e7f2df;color:#1c432e;border-left:4px solid #528141;padding:14px;margin-bottom:0;line-height:1.65}
+.frameDialog {width:min(95%,850px);max-height:90vh;overflow:auto}
+.frameDialog::backdrop {background:#09211bc9}

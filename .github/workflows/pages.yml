@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir -p site/images
           cp preview/index.html site/index.html
+          cp software/web/assets/compare.{js,css} site/
           cp docs/images/*.png site/images/
           touch site/.nojekyll
       - uses: actions/configure-pages@v5

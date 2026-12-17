@@ -10,6 +10,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/styles.css">
   <script type="module" src="/assets/app.js"></script>
+  <link rel="stylesheet" href="/assets/compare.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -80,5 +81,6 @@
   <dialog id="preset-dialog" aria-labelledby="preset-dialog-title"><form id="preset-form"><div class="dialog-header"><div><span class="eyebrow">OBSERVATION POINT</span><h2 id="preset-dialog-title">新建观察点</h2></div><button type="button" id="close-preset" class="icon-button" aria-label="关闭">×</button></div><input id="preset-id" type="hidden"><label for="preset-name">观察点名称</label><input id="preset-name" maxlength="40" required placeholder="例如：桌面设备指示灯"><div class="two-fields"><label>水平角度<input id="preset-pan" type="number" min="30" max="150" step="0.1" required></label><label>俯仰角度<input id="preset-tilt" type="number" min="45" max="120" step="0.1" required></label></div><label for="preset-expected">预期状态</label><select id="preset-expected"><option value="on">亮起</option><option value="off">熄灭</option><option value="red">红色</option><option value="green">绿色</option><option value="blue">蓝色</option><option value="yellow">黄色</option></select><div class="roi-heading"><label>识别区域</label><button type="button" id="roi-reset" class="text-button">重置区域</button></div><div id="roi-stage" class="roi-stage"><video id="roi-video" autoplay playsinline muted></video><div id="roi-no-video">无实时预览，可填写下方区域比例。</div><div id="roi-overlay" aria-label="拖动绘制识别区域"><div id="roi-box"></div></div></div><p class="caption">在画面中拖出区域，或填写 0–1 的归一化坐标。先把云台对准该观察点再选框。</p><div class="roi-fields"><label>左侧 X<input id="roi-x" type="number" min="0" max="0.99" step="0.01" value="0.25" required></label><label>顶部 Y<input id="roi-y" type="number" min="0" max="0.99" step="0.01" value="0.25" required></label><label>宽度<input id="roi-w" type="number" min="0.01" max="1" step="0.01" value="0.5" required></label><label>高度<input id="roi-h" type="number" min="0.01" max="1" step="0.01" value="0.5" required></label></div><p id="preset-error" class="form-error" role="alert"></p><div class="dialog-footer"><button type="button" id="delete-preset" class="button danger" hidden>删除观察点</button><button type="submit" class="button primary">保存观察点</button></div></form></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
   <noscript>工作台需要启用 JavaScript 才能登录、查看状态与视频。</noscript>
+  <dialog class="frameDialog" aria-label="前后帧对照"><button type="button">关闭对照</button><div class="frames" role="status"></div></dialog>
 </body>
 </html>

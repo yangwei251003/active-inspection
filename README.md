@@ -94,3 +94,9 @@ preview/                  GitHub Pages静态项目预览
 
 
 2026-10-26归档补充：保全原ESP-IDF Windows路径适配补丁与上游许可；见[协处理器复现说明](firmware/companion/REPRODUCE.md#已保全的windows路径补丁)。只验证补丁应用，不扩展为实板或完整构建通过。
+
+## 变化记录对照
+
+公开页为两组独立绘制的合成案例，不访问设备。将 preview/index.html、software/web/assets/compare.js 和 compare.css 放在同一目录，并复制 docs/images 下的 PNG 到 images/ 即可静态预览。
+
+本机工作台从已获取的记录中，按设备时间查找同来源、同观察点、同当前配置版本的上一张有效证据。只读取本服务的证据路径。开启对照时重新核对当前配置、画幅，退出会话关闭对照。无图、缺时间或配置未核实时不补图。观察框按同一归一化坐标叠加，不能保证真实机位未偏移。

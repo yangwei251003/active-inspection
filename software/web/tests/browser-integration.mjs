@@ -103,6 +103,23 @@ try {
     await page.locator('[data-view="events"]').click();
     await page.waitForFunction(()=>Array.from(document.querySelectorAll('#full-events img')).some(img=>img.complete && img.naturalWidth===16 && img.naturalHeight===12));
     assert.match(await page.locator('#full-events').textContent(),/模拟器数据/);
+    assert.equal(await page.locator('#full-events .event-content button').count(),0);
+    for (const seq of [1,2]) {
+      const id='pair-check-'+seq;
+      const response=await fetch(origin+'/api/device/evidence?event_id='+id,{method:'POST',headers:{Authorization:`Bearer ${deviceToken}`,'X-Device-Id':'inspection-01','Content-Type':'image/jpeg'},body:jpeg});
+      assert.equal(response.status,201);
+      const snapshot=await response.json();
+      simulator.send({type:'event',event:{event_id:id,kind:'observation',at:new Date(Date.now()-5000+seq*1000).toISOString(),
+        preset_id:'p1',preset_revision:app.snapshot().presets_revision,state:'green',confidence:.9,evidence_url:snapshot.evidence.evidence_url}});
+    }
+    await page.locator('#full-events .event-content button').first().click();
+    await page.locator('.frameDialog canvas').waitFor({state:'visible'});
+    assert.match(await page.locator('.frameDialog').textContent(),/模拟器/);
+    await page.locator('.frameDialog input[type=range]').press('Home');
+    assert.equal(await page.locator('.frameDialog output').textContent(),'0%');
+    await page.keyboard.press('Escape');
+    await page.locator('.frameDialog').waitFor({state:'hidden'});
+    report.checks.push('同版本两张独立 JPEG、无版本不配对、键盘与关闭');
     const downloadPromise=page.waitForEvent('download');
     await page.locator('#export-button').click();
     const download=await downloadPromise;

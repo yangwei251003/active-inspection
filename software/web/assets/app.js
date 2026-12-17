@@ -3,6 +3,30 @@ import {WhepPlayer} from './whep.js';
 import {BleLink} from './ble.js';
 import {clamp, normalizeLimits, validatePose, validateRoi, stateLabel, statusLabel, sourceLabel, formatDate, safeEvidenceUrl, toCsv, eventConfiguration, getObservation, makeNode, MODE_LABELS} from './model.js';
 
+import {previousFrame} from './pair.js';
+import {showRecords} from './compare.js';
+
+const dialog=document.querySelector('.frameDialog');
+dialog.querySelector('button').onclick=()=>dialog.close();
+dialog.onclose=()=>dialog.querySelector('.frames').replaceChildren();
+async function openComparison(event) {
+  const host=document.createElement('div');
+  dialog.querySelector('.frames').replaceChildren(host);
+  host.textContent='正在核对配置和图像…';
+  dialog.showModal();
+  try {
+    const config=await api.request('/api/presets');
+    const preset=config.presets.find(p=>p.id===event.preset_id);
+    const earlier=previousFrame(event,ui.events,config.revision);
+    if(!host.isConnected || !dialog.open) return;
+    if(!preset || !earlier || config.revision!==ui.state?.presets_revision) {
+      host.textContent='配置或记录已更新，请刷新后重新选择。';return;
+    }
+    await showRecords(host,[earlier,event],preset);
+  } catch {
+    host.textContent='图像或配置不可用，或画幅不一致。请重新核对原始记录。';
+  }
+}
 const $ = id => document.getElementById(id);
 const ui = {authenticated:false, state:null, presets:[], events:[], commands:new Map(), latestCommand:null, socketState:'disconnected', limits:normalizeLimits(), view:'overview', videoState:'idle', refreshTimer:null, socket:null, toastTimer:null, sessionGeneration:0};
 const api = new ApiClient({onUnauthorized:() => endSession('会话已过期，请重新登录。')});
@@ -32,7 +56,7 @@ async function endSession(message='') {
   history.replaceState(null, '', location.pathname);
   ui.view = 'overview';
   $('event-filter').value = '';
-  ui.authenticated=false;ui.sessionGeneration++;clearInterval(ui.refreshTimer);ui.socket?.stop();ui.socket=null;ui.socketState='disconnected';
+  dialog.close();ui.authenticated=false;ui.sessionGeneration++;clearInterval(ui.refreshTimer);ui.socket?.stop();ui.socket=null;ui.socketState='disconnected';
   await video.stop(false);ble.disconnect();api.csrf='';ui.state=null;ui.presets=[];ui.events=[];ui.commands.clear();ui.latestCommand=null;
   $('workspace').hidden=true;$('login-screen').hidden=false;$('login-error').textContent=message;$('preset-dialog').close();$('password').focus();
   for (const id of ['observation-cards','preset-list','recent-events','full-events']) $(id).replaceChildren();
@@ -136,6 +160,12 @@ function eventRow(event) {
   const confidence=Number.isFinite(event.confidence)?` · 置信度 ${(event.confidence*100).toFixed(0)}%`:'';
   content.append(makeNode('p','',`${EVENT_LABELS[event.kind]||String(event.kind||'记录')} · ${sourceLabel(event.source)}${confidence}`));
   if(config) content.append(makeNode('p',`event-configuration ${config.status==='unresolved'?'unresolved':''}`,config.label+(config.status==='unresolved'?' · 仅归档，不作为当前观察结论':'')));
+  if(previousFrame(event,ui.events,ui.state?.presets_revision)){
+    const compare=makeNode('button','text-button','对照前一张有效图');
+    compare.type='button';
+    compare.onclick=()=>openComparison(event);
+    content.append(compare);
+  }
   row.append(content);
   const url=safeEvidenceUrl(event.evidence_url,location.href);
   if(url){const link=makeNode('a','event-evidence');link.href=url;link.target='_blank';link.rel='noopener noreferrer';const image=document.createElement('img');image.src=url;image.alt='本次观察的图像证据';image.loading='lazy';image.addEventListener('error',()=>{image.remove();link.textContent='证据暂不可用 ↗';},{once:true});link.append(image,document.createTextNode('查看证据 ↗'));row.append(link);}else row.append(makeNode('span','no-evidence',event.evidence_url?'证据地址未通过校验':'未附图像证据'));
